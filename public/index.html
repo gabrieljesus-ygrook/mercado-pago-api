@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerar Pagamento | Mercado Pago</title>
+
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Inter", sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      background: linear-gradient(135deg, #009ee3, #003f69);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #fff;
+    }
+
+    .card {
+      width: 420px;
+      padding: 35px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+      animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+
+    /* NOVA LOGO 100% FUNCIONAL */
+    .logo-container img {
+      width: 190px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 26px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      font-size: 17px;
+      margin-bottom: 18px;
+      color: #003f69;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      background: #009ee3;
+      border: none;
+      color: white;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover { background: #007bb0; transform: scale(1.03); }
+    button:active { transform: scale(0.97); }
+
+    /* PRESETS */
+    .presets {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 10px;
+      margin: 0 4px;
+      background: rgba(255, 255, 255, 0.25);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .preset-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(1.05);
+    }
+
+    #resultado {
+      margin-top: 25px;
+      text-align: center;
+    }
+
+    .copy-btn {
+      margin-top: 12px;
+      padding: 10px 16px;
+      background: #16a34a;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .qr-code {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <div class="logo-container">
+      <img src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.22.5/mercadopago/logo__large.png" alt="Mercado Pago">
+    </div>
+
+    <h2>Gerar Link de Pagamento</h2>
+
+    <!-- PRESETS DE VALORES -->
+    <div class="presets">
+      <button type="button" class="preset-btn" onclick="setValor(10)">R$ 10</button>
+      <button type="button" class="preset-btn" onclick="setValor(20)">R$ 20</button>
+      <button type="button" class="preset-btn" onclick="setValor(50)">R$ 50</button>
+      <button type="button" class="preset-btn" onclick="setValor(100)">R$ 100</button>
+    </div>
+
+    <form id="form">
+
+      <input type="text" id="valor" placeholder="Valor (R$)" required />
+      <input type="text" id="descricao" placeholder="Descrição" required />
+
+      <button type="submit">Gerar Link</button>
+    </form>
+
+    <div id="resultado"></div>
+
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    function setValor(v) {
+      document.getElementById("valor").value = v;
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      let valor = document.getElementById("valor").value.replace(",", ".");
+      const descricao = document.getElementById("descricao").value;
+
+      const response = await fetch("http://localhost:3000/pagamento/criar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ valor, descricao })
+      });
+
+      const data = await response.json();
+      const pagamentoURL = data.pagamento_url;
+
+      document.getElementById("resultado").innerHTML = `
+        <p style="font-size:18px;">Pagamento gerado com sucesso! 🎉</p>
+        <a href="${pagamentoURL}" target="_blank">Abrir Pagamento</a><br>
+        <button class="copy-btn" onclick="navigator.clipboard.writeText('${pagamentoURL}')">
+          Copiar Link
+        </button>
+        <div id="qrcode" class="qr-code"></div>
+      `;
+
+      new QRCode(document.getElementById("qrcode"), pagamentoURL);
+    });
+  </script>
+
+</body>
+</html>
